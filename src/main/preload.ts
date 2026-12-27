@@ -6,6 +6,7 @@ const api: InterPolApi = {
   resolveDropped: (files) =>
     ipcRenderer.invoke("resolve-dropped", files.map((file) => webUtils.getPathForFile(file))),
   exportJob: (job) => ipcRenderer.invoke("export", job),
+  previewJob: (job) => ipcRenderer.invoke("preview", job),
   cancelExport: () => ipcRenderer.invoke("cancel-export"),
   revealResult: () => ipcRenderer.invoke("reveal-result"),
   onProgress: (listener) => {

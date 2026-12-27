@@ -1,6 +1,6 @@
 {
   "name": "InterPol",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Desktop-App für GIFs und Videos aus Einzelbildern, mit Zwischenframes",
   "author": "Daniel Rösch <daniel.roesch91@gmail.com>",
   "main": "dist/main/main.js",

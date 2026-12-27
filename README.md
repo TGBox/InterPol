@@ -7,6 +7,7 @@ Desktop-App für Windows, die aus Einzelbildern GIFs und Videos erstellt und auf
 - Bilder (PNG, JPG, WebP, BMP) per Dialog oder Drag & Drop laden, umsortieren und als Vorschau abspielen
 - Export als GIF, MP4 (H.264), WebM (VP9) oder PNG-Bilderserie
 - 1 bis 15 Zwischenframes je Bildpaar, per Bewegungsberechnung oder Überblendung
+- Vorschau der Zwischenframes in der App, ohne eine Datei zu speichern
 - Übergang vom letzten zurück zum ersten Bild für Endlosschleifen
 
 Die Bewegungsberechnung nutzt den FFmpeg-Filter `minterpolate`. Bei großen Sprüngen zwischen zwei Bildern können Schlieren entstehen.
