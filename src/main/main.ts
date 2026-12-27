@@ -1,5 +1,5 @@
 import { BrowserWindow, app, dialog, ipcMain, shell } from "electron";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -10,7 +10,7 @@ import {
   validateJob,
 } from "../core/job.js";
 import { render } from "../core/render.js";
-import type { ExportResult, OutputFormat, SourceImage } from "../shared/types.js";
+import type { ExportResult, OutputFormat, RenderJob, SourceImage } from "../shared/types.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FORMAT_NAMES: Record<OutputFormat, string> = {
@@ -23,6 +23,8 @@ const FORMAT_NAMES: Record<OutputFormat, string> = {
 let window: BrowserWindow | null = null;
 let running: AbortController | null = null;
 let lastResult: string | null = null;
+let previewDir: string | null = null;
+let previewCount = 0;
 
 function toSourceImages(files: string[]): SourceImage[] {
   return sortNaturally(files.filter(isSupportedImage)).map((file) => ({
@@ -36,6 +38,12 @@ function unusedFolder(parent: string): string {
   let folder = path.join(parent, "InterPol-Frames");
   for (let i = 2; existsSync(folder); i++) folder = path.join(parent, `InterPol-Frames-${i}`);
   return folder;
+}
+
+async function exportJob(owner: BrowserWindow, input: unknown): Promise<ExportResult> {
+  const result = await runJob(owner, input, (job) => askTarget(owner, job.settings.format));
+  if (result.status === "done") lastResult = result.path;
+  return result;
 }
 
 async function askTarget(owner: BrowserWindow, format: OutputFormat): Promise<string | null> {
@@ -55,13 +63,23 @@ async function askTarget(owner: BrowserWindow, format: OutputFormat): Promise<st
   return filePath || null;
 }
 
-async function exportJob(owner: BrowserWindow, input: unknown): Promise<ExportResult> {
+/** A new file each time, because the window may still be playing the previous one. */
+function previewTarget(): string {
+  previewDir ??= mkdtempSync(path.join(app.getPath("temp"), "interpol-preview-"));
+  return path.join(previewDir, `${++previewCount}.mp4`);
+}
+
+async function runJob(
+  owner: BrowserWindow,
+  input: unknown,
+  chooseTarget: (job: RenderJob) => Promise<string | null> | string,
+): Promise<ExportResult> {
   if (running) return { status: "error", message: "Es läuft bereits ein Export." };
   const controller = new AbortController();
   running = controller;
   try {
     const job = validateJob(input);
-    const target = await askTarget(owner, job.settings.format);
+    const target = await chooseTarget(job);
     if (!target) return { status: "cancelled" };
     const frames = await render(job, target, {
       signal: controller.signal,
@@ -69,7 +87,6 @@ async function exportJob(owner: BrowserWindow, input: unknown): Promise<ExportRe
         if (!owner.isDestroyed()) owner.webContents.send("progress", progress);
       },
     });
-    lastResult = target;
     const url = job.settings.format === "png" ? null : pathToFileURL(target).href;
     return { status: "done", path: target, url, frames };
   } catch (error) {
@@ -120,6 +137,9 @@ ipcMain.handle("resolve-dropped", (_event, files: unknown) =>
 ipcMain.handle("export", (_event, job: unknown): Promise<ExportResult> | ExportResult =>
   window ? exportJob(window, job) : { status: "cancelled" },
 );
+ipcMain.handle("preview", (_event, job: unknown): Promise<ExportResult> | ExportResult =>
+  window ? runJob(window, job, previewTarget) : { status: "cancelled" },
+);
 ipcMain.handle("cancel-export", () => running?.abort());
 ipcMain.handle("reveal-result", () => {
   if (lastResult) shell.showItemInFolder(lastResult);
@@ -132,6 +152,10 @@ app.on("window-all-closed", () => {
     else app.quit();
   };
   quitWhenIdle();
+});
+
+app.on("will-quit", () => {
+  if (previewDir) rmSync(previewDir, { recursive: true, force: true, maxRetries: 5 });
 });
 
 void app.whenReady().then(createWindow);

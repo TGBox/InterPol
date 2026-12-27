@@ -44,6 +44,8 @@ export interface InterPolApi {
   pickImages(): Promise<SourceImage[]>;
   resolveDropped(files: File[]): Promise<SourceImage[]>;
   exportJob(job: RenderJob): Promise<ExportResult>;
+  /** Renders a small temporary video that shows the in-between frames. */
+  previewJob(job: RenderJob): Promise<ExportResult>;
   cancelExport(): Promise<void>;
   revealResult(): Promise<void>;
   onProgress(listener: (progress: RenderProgress) => void): void;

@@ -42,6 +42,9 @@ let dragged: number | null = null;
 /** Disabled fields are missing from FormData, so an export keeps its settings here. */
 let exportSettings: RenderSettings | null = null;
 
+/** Longest edge of the interpolation preview; keeps the calculation short. */
+const PREVIEW_EDGE = 640;
+
 const numbers = new Intl.NumberFormat("de", { maximumFractionDigits: 2 });
 
 function readSettings(): RenderSettings {
@@ -108,6 +111,7 @@ function showSource(): void {
 }
 
 function showResult(url: string, format: OutputFormat): void {
+  showSource(); // Drops a previous result of the other kind.
   showingResult = true;
   // The query avoids a cached picture after exporting to the same file again.
   const fresh = `${url}?t=${Date.now()}`;
@@ -202,6 +206,7 @@ function refresh(): void {
   byId("summary").textContent = describe(settings);
   byId("count").textContent =
     images.length === 0 ? "Noch keine Bilder" : images.length === 1 ? "1 Bild" : `${images.length} Bilder`;
+  byId<HTMLButtonElement>("preview-interpolation").disabled = images.length < 2;
   byId<HTMLButtonElement>("export").disabled = busy || images.length < 2;
   document.querySelectorAll<HTMLButtonElement>("[data-action]").forEach((button) => {
     button.disabled = busy || (button.dataset.action !== "add" && images.length === 0);
@@ -255,21 +260,32 @@ const PHASES: Record<RenderProgress["phase"], string> = {
   encode: "Datei schreiben",
 };
 
-async function startExport(): Promise<void> {
+async function run(preview: boolean): Promise<void> {
+  if (!form.reportValidity()) return;
   const settings = readSettings();
   exportSettings = settings;
   busy = true;
   showMessage("", "info");
   refresh();
-  const result = await api.exportJob({ images: images.map((image) => image.path), settings });
+  const paths = images.map((image) => image.path);
+  const result = preview
+    ? await api.previewJob({
+        images: paths,
+        settings: {
+          ...settings,
+          ...fitSize(settings.width, settings.height, PREVIEW_EDGE),
+          format: "mp4",
+        },
+      })
+    : await api.exportJob({ images: paths, settings });
   busy = false;
   exportSettings = null;
   byId("progress").hidden = true;
   refresh();
   if (result.status === "error") showMessage(result.message, "error");
   if (result.status === "done") {
-    showMessage(`Gespeichert: ${result.path}`, "done");
-    if (result.url) showResult(result.url, settings.format);
+    if (!preview) showMessage(`Gespeichert: ${result.path}`, "done");
+    if (result.url) showResult(result.url, preview ? "mp4" : settings.format);
   }
 }
 
@@ -296,11 +312,16 @@ document.querySelectorAll<HTMLButtonElement>("[data-action]").forEach((button) =
   button.addEventListener("click", () => actions[button.dataset.action ?? ""]?.());
 });
 
-form.addEventListener("input", refresh);
+form.addEventListener("input", () => {
+  // A shown result no longer matches the settings.
+  if (showingResult) showSource();
+  refresh();
+});
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  void startExport();
+  void run(false);
 });
+byId("preview-interpolation").addEventListener("click", () => void run(true));
 byId("play").addEventListener("click", () => setPlaying(!playing));
 byId("back-to-source").addEventListener("click", showSource);
 byId("cancel").addEventListener("click", () => void api.cancelExport());
