@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { InterPolApi, RenderProgress } from "../shared/types.js";
 
 const api: InterPolApi = {
+  isAiAvailable: () => ipcRenderer.invoke("is-ai-available"),
   pickImages: () => ipcRenderer.invoke("pick-images"),
   resolveDropped: (files) =>
     ipcRenderer.invoke("resolve-dropped", files.map((file) => webUtils.getPathForFile(file))),

@@ -10,9 +10,11 @@ import {
   validateJob,
 } from "../core/job.js";
 import { render } from "../core/render.js";
+import { isRifeInstalled } from "../core/rife.js";
 import type { ExportResult, OutputFormat, RenderJob, SourceImage } from "../shared/types.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const RIFE_DIR = path.join(here, "../../vendor/rife");
 const FORMAT_NAMES: Record<OutputFormat, string> = {
   gif: "GIF-Animation",
   mp4: "MP4-Video",
@@ -83,6 +85,7 @@ async function runJob(
     if (!target) return { status: "cancelled" };
     const frames = await render(job, target, {
       signal: controller.signal,
+      rifeDir: RIFE_DIR,
       onProgress: (progress) => {
         if (!owner.isDestroyed()) owner.webContents.send("progress", progress);
       },
@@ -122,6 +125,7 @@ function createWindow(): void {
   void created.loadFile(path.join(here, "../renderer/index.html"));
 }
 
+ipcMain.handle("is-ai-available", () => isRifeInstalled(RIFE_DIR));
 ipcMain.handle("pick-images", async () => {
   if (!window) return [];
   const { filePaths } = await dialog.showOpenDialog(window, {

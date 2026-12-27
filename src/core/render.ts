@@ -5,6 +5,7 @@ import { MAX_GIF_FPS, countFrames, outputFps } from "../shared/timing.js";
 import type { RenderJob, RenderProgress, RenderSettings } from "../shared/types.js";
 import { runFfmpeg } from "./ffmpeg.js";
 import { UserError } from "./job.js";
+import { runRife } from "./rife.js";
 
 const PREPARE_WORKERS = 4;
 const FRAME_PATTERN = "%06d.png";
@@ -13,6 +14,8 @@ const frameName = (index: number): string => `${String(index + 1).padStart(6, "0
 
 export interface RenderOptions {
   signal: AbortSignal;
+  /** Folder of the RIFE program, needed for the "ai" interpolation. */
+  rifeDir: string;
   onProgress?: (progress: RenderProgress) => void;
 }
 
@@ -24,7 +27,7 @@ export interface RenderOptions {
 export async function render(
   job: RenderJob,
   target: string,
-  { signal, onProgress = () => {} }: RenderOptions,
+  { signal, rifeDir, onProgress = () => {} }: RenderOptions,
 ): Promise<number> {
   const { settings } = job;
   const workDir = await mkdtemp(path.join(os.tmpdir(), "interpol-"));
@@ -36,11 +39,22 @@ export async function render(
     if (settings.interpolation !== "none") {
       frames = "frames";
       await mkdir(path.join(workDir, frames));
-      await runFfmpeg(interpolationArgs(settings, total), {
+      const options = {
         cwd: workDir,
         signal,
-        onFrame: (done) => onProgress({ phase: "interpolate", done, total }),
-      });
+        onFrame: (done: number) =>
+          onProgress({ phase: "interpolate", done: Math.min(done, total), total }),
+      };
+      if (settings.interpolation === "ai") {
+        const sources = (await readdir(path.join(workDir, "source"))).length;
+        await runRife(rifeDir, "source", frames, sources, settings.factor, options);
+        // Drop the repeated frames after the last image.
+        for (let i = total; i < sources * settings.factor; i++) {
+          await rm(path.join(workDir, frames, frameName(i)), { force: true });
+        }
+      } else {
+        await runFfmpeg(interpolationArgs(settings, total), options);
+      }
     }
 
     const rendered = await readdir(path.join(workDir, frames));

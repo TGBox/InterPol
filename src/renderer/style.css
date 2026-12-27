@@ -52,6 +52,7 @@ label { display: grid; gap: 5px; color: var(--muted); }
 label > select, label > input { width: 100%; }
 input[type="range"], progress, input[type="checkbox"] { accent-color: var(--accent); }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; align-items: end; }
+#mode-hint { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
 #between { display: grid; gap: 14px; }
 #between-count { color: var(--accent); font-weight: 600; }
 .check { grid-template-columns: auto 1fr; align-items: start; gap: 9px; color: var(--text); }
