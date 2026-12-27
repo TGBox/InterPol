@@ -45,6 +45,13 @@ let exportSettings: RenderSettings | null = null;
 /** Longest edge of the interpolation preview; keeps the calculation short. */
 const PREVIEW_EDGE = 640;
 
+const MODE_HINTS: Record<Interpolation, string> = {
+  ai: "Am besten für Fotos und Kamerabewegungen.",
+  motion: "Oft besser für Grafiken mit großen Sprüngen, aber langsam.",
+  blend: "Blendet weich über, ohne Bewegung zu berechnen.",
+  none: "",
+};
+
 const numbers = new Intl.NumberFormat("de", { maximumFractionDigits: 2 });
 
 function readSettings(): RenderSettings {
@@ -202,6 +209,7 @@ function refresh(): void {
   const settings = readSettings();
   selected = Math.max(0, Math.min(selected, images.length - 1));
   byId("between").hidden = settings.interpolation === "none";
+  byId("mode-hint").textContent = MODE_HINTS[settings.interpolation];
   byId("between-count").textContent = String(settings.factor - 1);
   byId("summary").textContent = describe(settings);
   byId("count").textContent =
@@ -361,3 +369,14 @@ function tick(now: number): void {
 }
 requestAnimationFrame(tick);
 refresh();
+
+void api.isAiAvailable().then((available) => {
+  if (available) return;
+  const option = form.querySelector<HTMLOptionElement>('option[value="ai"]');
+  if (!option) return;
+  option.textContent = "KI (RIFE), nicht installiert";
+  option.disabled = true;
+  const mode = byId<HTMLSelectElement>("interpolation");
+  if (mode.value === "ai") mode.value = "motion";
+  refresh();
+});

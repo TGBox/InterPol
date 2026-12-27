@@ -1,5 +1,5 @@
 export type OutputFormat = "gif" | "mp4" | "webm" | "png";
-export type Interpolation = "none" | "blend" | "motion";
+export type Interpolation = "none" | "blend" | "motion" | "ai";
 export type Background = "black" | "white";
 
 export interface RenderSettings {
@@ -41,6 +41,8 @@ export type ExportResult =
 
 /** API exposed to the renderer by the preload script. */
 export interface InterPolApi {
+  /** Whether the AI interpolation (RIFE) is installed. */
+  isAiAvailable(): Promise<boolean>;
   pickImages(): Promise<SourceImage[]>;
   resolveDropped(files: File[]): Promise<SourceImage[]>;
   exportJob(job: RenderJob): Promise<ExportResult>;

@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.3.0
+
+- 2026-12-27 (9b7ab58): feat: add AI interpolation with RIFE
+
 ## SemVer v0.2.1
 
-- 2026-12-27 (db1d811): fix(ui): make in-between frames easy to find and preview
+- 2026-12-27 (4617394): Merge pull request #3 from TGBox/claude/project-thread-86by9i
+- 2026-12-27 (e56888b): fix(ui): make in-between frames easy to find and preview
 
 ## SemVer v0.2.0
 

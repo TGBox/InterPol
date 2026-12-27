@@ -1,6 +1,6 @@
 {
   "name": "InterPol",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Desktop-App für GIFs und Videos aus Einzelbildern, mit Zwischenframes",
   "author": "Daniel Rösch <daniel.roesch91@gmail.com>",
   "main": "dist/main/main.js",
@@ -8,6 +8,7 @@
     "build": "npm run typecheck && node scripts/build.mjs",
     "start": "npm run build && electron .",
     "dev": "node scripts/build.mjs && electron .",
+    "setup:rife": "node scripts/setup-rife.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",

@@ -54,7 +54,7 @@ export function validateJob(input: unknown): RenderJob {
   }
   if (
     !isOneOf(s.format, ["gif", "mp4", "webm", "png"]) ||
-    !isOneOf(s.interpolation, ["none", "blend", "motion"]) ||
+    !isOneOf(s.interpolation, ["none", "blend", "motion", "ai"]) ||
     !isOneOf(s.background, ["black", "white"]) ||
     typeof s.closeLoop !== "boolean"
   ) {
